@@ -38,6 +38,12 @@ function SectionTitleModal({
 	}, [open, initialValue]);
 
 	const submit = (): void => {
+		// Guard against a second submit (notably the Enter key, which bypasses the OK
+		// button's disabled state) while the create/rename request is in flight —
+		// otherwise a double Enter creates two sections.
+		if (isSaving) {
+			return;
+		}
 		const trimmed = value.trim();
 		if (trimmed) {
 			onSubmit(trimmed);
