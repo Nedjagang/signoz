@@ -1,8 +1,14 @@
+import { useMemo } from 'react';
+
 import type { VariableFormModel } from '../../../DashboardSettings/Variables/variableFormModel';
 import type {
 	VariableSelection,
 	VariableSelectionMap,
 } from '../../selectionTypes';
+import {
+	reconcileWithOptions,
+	resolveDefaultSelection,
+} from '../../utils/resolveVariableSelection';
 import { useAutoSelect } from '../../hooks/useAutoSelect';
 import ValueSelector from './ValueSelector';
 import { useVariableOptions } from '../../hooks/useVariableOptions';
@@ -41,6 +47,15 @@ function VariableValueControl({
 
 	useAutoSelect(variable, options, selection, onAutoSelect);
 
+	// The selection to fall back to when the multi-select closes empty: the
+	// configured default reconciled against the current options (ALL, the
+	// configured default, or the first option) — the same resolver the seed and
+	// auto-select use, so an empty pick lands exactly where the first load would.
+	const emptyFallback = useMemo<VariableSelection>(() => {
+		const seed = resolveDefaultSelection(variable);
+		return reconcileWithOptions(variable, seed, options) ?? seed;
+	}, [variable, options]);
+
 	return (
 		<ValueSelector
 			options={options}
@@ -51,6 +66,7 @@ function VariableValueControl({
 			onRetry={onRetry}
 			selection={selection}
 			onChange={onChange}
+			emptyFallback={emptyFallback}
 			testId={`variable-select-${variable.name}`}
 		/>
 	);
