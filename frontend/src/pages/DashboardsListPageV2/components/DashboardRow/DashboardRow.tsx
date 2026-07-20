@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Popover } from 'antd';
 import TagBadge from 'components/TagBadge/TagBadge';
 import { Badge } from '@signozhq/ui/badge';
 import { Button } from '@signozhq/ui/button';
@@ -124,7 +125,12 @@ function DashboardRow({
 				<div className={styles.titleWithAction}>
 					<div className={styles.titleBlock}>
 						{name.length > 50 ? (
-							<TooltipSimple title={name} side="bottom" disableHoverableContent>
+							<TooltipSimple
+								title={name}
+								side="bottom"
+								disableHoverableContent
+								tooltipContentProps={{ className: styles.nameTooltip }}
+							>
 								{titleLink}
 							</TooltipSimple>
 						) : (
@@ -149,7 +155,31 @@ function DashboardRow({
 									<TagBadge key={tag}>{tag}</TagBadge>
 								))}
 								{tags.length > 3 && (
-									<TagBadge key={tags[3]}>+{tags.length - 3}</TagBadge>
+									<Popover
+										trigger="click"
+										placement="bottomRight"
+										content={
+											<div
+												className={styles.extraTags}
+												onClick={(e): void => e.stopPropagation()}
+												role="presentation"
+											>
+												{tags.slice(3).map((tag) => (
+													<TagBadge key={tag}>{tag}</TagBadge>
+												))}
+											</div>
+										}
+									>
+										{/* Reveal the remaining tags on click — stop propagation so the
+										    row's onClick doesn't navigate to the dashboard. */}
+										<button
+											type="button"
+											className={styles.moreTags}
+											onClick={(e): void => e.stopPropagation()}
+										>
+											<TagBadge>+{tags.length - 3}</TagBadge>
+										</button>
+									</Popover>
 								)}
 							</div>
 						)}
