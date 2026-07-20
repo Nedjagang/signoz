@@ -6,10 +6,16 @@ import type {
 	Querybuildertypesv5CompositeQueryDTO,
 	Querybuildertypesv5QueryEnvelopeBuilderDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import {
+	appendAndClause,
+	removeVariableFromExpression,
+} from 'components/QueryBuilderV2/utils';
 import { cloneDeep } from 'lodash-es';
 
 // Injects/removes a dynamic variable's filter (`attribute IN $name`) in panel
 // builder queries as JSON-Patch ops. Only builder queries carry a filter.
+// Expression composition/removal goes through the ANTLR filter-grammar helpers so
+// operator precedence (AND/OR) is always structurally correct.
 
 function clauseFor(attribute: string, variableName: string): string {
 	return `${attribute} IN $${variableName}`;
@@ -48,18 +54,17 @@ function addClause(queries: DashboardtypesQueryDTO[], clause: string): boolean {
 		if (existing?.includes(clause)) {
 			return;
 		}
-		spec.filter = {
-			expression: existing ? `${existing} AND ${clause}` : clause,
-		};
+		// ANTLR-composed so an existing OR is parenthesised before the AND.
+		spec.filter = { expression: appendAndClause(existing, clause) };
 		changed = true;
 	});
 	return changed;
 }
 
-/** Removes the managed clause (an ` AND `-joined part) from every builder filter. */
+/** Removes the variable's managed clause from every builder filter (ANTLR-based). */
 function removeClause(
 	queries: DashboardtypesQueryDTO[],
-	clause: string,
+	variableName: string,
 ): boolean {
 	let changed = false;
 	forEachBuilderSpec(queries, (spec) => {
@@ -67,13 +72,9 @@ function removeClause(
 		if (!existing) {
 			return;
 		}
-		const parts = existing
-			.split(' AND ')
-			.map((part) => part.trim())
-			.filter(Boolean);
-		const kept = parts.filter((part) => part !== clause);
-		if (kept.length !== parts.length) {
-			spec.filter = { expression: kept.join(' AND ') };
+		const next = removeVariableFromExpression(existing, variableName);
+		if (next !== existing) {
+			spec.filter = { expression: next };
 			changed = true;
 		}
 	});
@@ -154,7 +155,7 @@ export function buildSyncVariableToPanelsPatch(
 		const queries = cloneDeep(panel.spec.queries);
 		const changed = selected.has(id)
 			? addClause(queries, clause)
-			: removeClause(queries, clause);
+			: removeClause(queries, variableName);
 		if (changed) {
 			ops.push(replaceQueriesOp(id, queries));
 		}

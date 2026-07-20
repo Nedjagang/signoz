@@ -769,6 +769,41 @@ export const removeVariableFromExpression = (
 };
 
 /**
+ * Appends `clause` to `expression` as a top-level AND term, using the ANTLR parse
+ * tree (not string inspection) to decide structure: the existing expression is
+ * parenthesised only when its top-level operator is OR — since AND binds tighter,
+ * an unwrapped `a OR b` + `AND c` would wrongly bind as `a OR (b AND c)`. An empty
+ * base returns the clause alone; an unparseable base is wrapped defensively so its
+ * meaning is preserved regardless of shape.
+ */
+export const appendAndClause = (
+	expression: string | undefined,
+	clause: string,
+): string => {
+	const base = expression?.trim();
+	if (!base) {
+		return clause;
+	}
+
+	const chars = CharStreams.fromString(base);
+	const lexer = new FilterQueryLexer(chars);
+	lexer.removeErrorListeners();
+	const tokenStream = new CommonTokenStream(lexer);
+	const parser = new FilterQueryParser(tokenStream);
+	parser.removeErrorListeners();
+	const tree = parser.query();
+
+	if (parser.syntaxErrorsCount > 0) {
+		return `(${base}) AND ${clause}`;
+	}
+
+	// Wrap only when the base has more than one OR-branch at the top level.
+	const hasTopLevelOr =
+		tree.expression().orExpression().andExpression_list().length > 1;
+	return hasTopLevelOr ? `(${base}) AND ${clause}` : `${base} AND ${clause}`;
+};
+
+/**
  * Convert old having format to new having format
  * @param having - Array of old having objects with columnName, op, and value
  * @returns New having format with expression string
