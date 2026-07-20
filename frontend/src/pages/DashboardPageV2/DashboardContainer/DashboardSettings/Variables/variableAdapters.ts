@@ -15,9 +15,8 @@ import type {
 import {
 	DYNAMIC_SIGNAL_ALL,
 	DYNAMIC_SIGNALS,
-	type DynamicSignalOption,
 	emptyVariableFormModel,
-	signalForApi,
+	type TelemetrySignal,
 	VARIABLE_SORT_DISABLED,
 	type VariableFormModel,
 } from './variableFormModel';
@@ -69,11 +68,11 @@ export function dtoToFormModel(
 			...listCommon,
 			type: 'DYNAMIC',
 			dynamicAttribute: plugin.spec.name ?? '',
-			// Unrecognized/empty signal → "all telemetry", so the source always shows.
+			// Unrecognized/missing signal → "all telemetry", so the source always shows.
 			dynamicSignal: DYNAMIC_SIGNALS.includes(
-				plugin.spec.signal as DynamicSignalOption,
+				plugin.spec.signal as TelemetrySignal,
 			)
-				? (plugin.spec.signal as DynamicSignalOption)
+				? (plugin.spec.signal as TelemetrySignal)
 				: DYNAMIC_SIGNAL_ALL,
 		};
 	}
@@ -102,7 +101,7 @@ function buildPlugin(
 				kind: DynamicPluginKind['signoz/DynamicVariable'],
 				spec: {
 					name: model.dynamicAttribute,
-					signal: signalForApi(model.dynamicSignal),
+					signal: model.dynamicSignal,
 				},
 			};
 		case 'QUERY':

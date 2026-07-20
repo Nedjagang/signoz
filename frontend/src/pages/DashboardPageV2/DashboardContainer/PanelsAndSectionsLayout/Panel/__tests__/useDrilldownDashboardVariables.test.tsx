@@ -63,7 +63,7 @@ jest.mock(
 	'pages/DashboardPageV2/DashboardContainer/DashboardSettings/Variables/variableFormModel',
 	() => ({
 		emptyVariableFormModel: (): unknown => ({}),
-		DYNAMIC_SIGNAL_ALL: 'all',
+		DYNAMIC_SIGNAL_ALL: '',
 	}),
 );
 jest.mock('components/OverlayScrollbar/OverlayScrollbar', () => ({
