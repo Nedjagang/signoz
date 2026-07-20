@@ -130,6 +130,11 @@ function VariableForm({
 									value={selectedPanelIds}
 									onChange={(value): void => setSelectedPanelIds(value as string[])}
 									data-testid="variable-apply-panels"
+									// Resolve the closed-state tags to panel names (else they show the id).
+									showLabels
+									// Anchor the dropdown to the body instead of the scrolling form
+									// container, so opening it near the bottom doesn't shift the layout.
+									getPopupContainer={(): HTMLElement => document.body}
 								/>
 							</div>
 						</div>
@@ -215,7 +220,7 @@ function VariableForm({
 						variant="solid"
 						color="primary"
 						prefix={<Check size={14} />}
-						disabled={!!nameError || !!attributeError}
+						disabled={!!nameError || !!attributeError || isSaving}
 						loading={isSaving}
 						onClick={handleSave}
 						testId="variable-save"

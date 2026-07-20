@@ -122,11 +122,18 @@ export function useVariableListActions({
 				}
 			}
 
-			setIsEditing(null);
-			setVariables(next);
 			void (async (): Promise<void> => {
+				// Persist FIRST; only close the form and apply the list change once the
+				// backend accepts it. On failure the form stays open (save() has already
+				// surfaced the exact backend error) so the invalid variable is never
+				// silently kept.
 				const saved = await save(next);
-				if (!saved || formModel.type !== 'DYNAMIC') {
+				if (!saved) {
+					return;
+				}
+				setIsEditing(null);
+				setVariables(next);
+				if (formModel.type !== 'DYNAMIC') {
 					return;
 				}
 				const ops = buildSyncVariableToPanelsPatch(
