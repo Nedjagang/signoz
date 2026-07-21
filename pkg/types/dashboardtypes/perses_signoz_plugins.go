@@ -32,7 +32,7 @@ type DynamicVariableSpec struct {
 	// Name is the name of the attribute being fetched dynamically from the
 	// signal. This could be extended to a richer selector in the future.
 	Name   string                `json:"name" validate:"required" required:"true"`
-	Signal telemetrytypes.Signal `json:"signal"`
+	Signal telemetrytypes.Signal `json:"signal" required:"true" nullable:"false"`
 }
 
 type QueryVariableSpec struct {
