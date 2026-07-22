@@ -1,4 +1,5 @@
 import {
+	DashboardtypesDynamicVariableSignalDTO,
 	DashboardtypesListVariableSpecSortDTO,
 	TelemetrytypesSignalDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -15,14 +16,22 @@ import { sortBy } from 'lodash-es';
  */
 export type VariableType = 'QUERY' | 'CUSTOM' | 'TEXT' | 'DYNAMIC';
 
-/** Telemetry signal — the generated enum (traces / logs / metrics / '' = any). */
-export type TelemetrySignal = TelemetrytypesSignalDTO;
+/** Analytics label for each variable type (TEXT is surfaced as "textbox"). */
+export const VARIABLE_TYPE_EVENT_LABEL: Record<VariableType, string> = {
+	QUERY: 'query',
+	CUSTOM: 'custom',
+	TEXT: 'textbox',
+	DYNAMIC: 'dynamic',
+};
+
+/** Dynamic-variable telemetry signal — the generated enum (traces / logs / metrics / all). */
+export type TelemetrySignal = DashboardtypesDynamicVariableSignalDTO;
 
 /**
- * The empty signal (`''`) is the "all telemetry" value — it searches across every
- * signal and round-trips to the wire as-is (no longer omitted).
+ * The `all` signal is the "all telemetry" value — it searches across every signal.
+ * It's the wire default and round-trips as `all`.
  */
-export const DYNAMIC_SIGNAL_ALL = TelemetrytypesSignalDTO[''];
+export const DYNAMIC_SIGNAL_ALL = DashboardtypesDynamicVariableSignalDTO.all;
 
 /**
  * Sort order for list-variable values, keyed by the generated wire enum so the
@@ -67,30 +76,49 @@ export const VARIABLE_SORT_LABEL: Record<VariableSort, string> = {
 
 export const DYNAMIC_SIGNALS: TelemetrySignal[] = [
 	DYNAMIC_SIGNAL_ALL,
-	TelemetrytypesSignalDTO.traces,
-	TelemetrytypesSignalDTO.logs,
-	TelemetrytypesSignalDTO.metrics,
+	DashboardtypesDynamicVariableSignalDTO.traces,
+	DashboardtypesDynamicVariableSignalDTO.logs,
+	DashboardtypesDynamicVariableSignalDTO.metrics,
 ];
 
 export const DYNAMIC_SIGNAL_LABEL: Record<TelemetrySignal, string> = {
 	[DYNAMIC_SIGNAL_ALL]: 'All telemetry',
-	[TelemetrytypesSignalDTO.traces]: 'Traces',
-	[TelemetrytypesSignalDTO.logs]: 'Logs',
-	[TelemetrytypesSignalDTO.metrics]: 'Metrics',
+	[DashboardtypesDynamicVariableSignalDTO.traces]: 'Traces',
+	[DashboardtypesDynamicVariableSignalDTO.logs]: 'Logs',
+	[DashboardtypesDynamicVariableSignalDTO.metrics]: 'Metrics',
 };
 
 /**
- * Field-keys/values API param. The empty "any" signal is omitted (that endpoint
- * only accepts a concrete signal), everything else passes through.
+ * Field-keys/values API param. The `all` signal is omitted (that endpoint only
+ * accepts a concrete signal), everything else passes through.
  */
 export function signalForApi(
 	signal: TelemetrySignal,
 ):
-	| TelemetrytypesSignalDTO.traces
-	| TelemetrytypesSignalDTO.logs
-	| TelemetrytypesSignalDTO.metrics
+	| DashboardtypesDynamicVariableSignalDTO.traces
+	| DashboardtypesDynamicVariableSignalDTO.logs
+	| DashboardtypesDynamicVariableSignalDTO.metrics
 	| undefined {
 	return signal === DYNAMIC_SIGNAL_ALL ? undefined : signal;
+}
+
+/**
+ * Maps a clicked query's telemetry signal to a dynamic-variable signal; an
+ * empty/unset query signal (any) becomes `all`.
+ */
+export function dynamicSignalFromQuerySignal(
+	signal?: TelemetrytypesSignalDTO,
+): TelemetrySignal {
+	switch (signal) {
+		case TelemetrytypesSignalDTO.traces:
+			return DashboardtypesDynamicVariableSignalDTO.traces;
+		case TelemetrytypesSignalDTO.logs:
+			return DashboardtypesDynamicVariableSignalDTO.logs;
+		case TelemetrytypesSignalDTO.metrics:
+			return DashboardtypesDynamicVariableSignalDTO.metrics;
+		default:
+			return DYNAMIC_SIGNAL_ALL;
+	}
 }
 
 type SortableValues = (string | number | boolean)[];
@@ -135,7 +163,7 @@ export interface VariableFormModel {
 	textValue: string; // TEXT
 	textConstant: boolean; // TEXT
 	dynamicAttribute: string; // DYNAMIC — the telemetry field name
-	dynamicSignal: TelemetrySignal; // DYNAMIC — the telemetry signal (`''` = any)
+	dynamicSignal: TelemetrySignal; // DYNAMIC — the telemetry signal (`all` = every signal)
 
 	/**
 	 * Runtime-selected default, not editable in the management tab yet; carried
